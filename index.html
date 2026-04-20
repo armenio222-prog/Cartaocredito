@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finance App Pro - Backup Completo</title>
+    <style>
+        :root {
+            --primary: #7d3c98;
+            --bg: #f3f5f7;
+            --text-main: #222;
+            --text-secondary: #555;
+            --danger: #d32f2f;
+            --success: #2e7d32;
+            --warning: #f39c12;
+            --info: #3498db;
+            --export: #27ae60;
+        }
+
+        body { margin: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text-main); }
+
+        .tabs { display: flex; gap: 8px; padding: 15px; overflow-x: auto; background: #fff; border-bottom: 1px solid #ddd; }
+        .tab-btn {
+            flex: 1; min-width: 110px; padding: 12px; border-radius: 10px; border: none;
+            background: #eee; color: #666; font-weight: bold; cursor: pointer;
+        }
+        .tab-btn.active { background: var(--primary); color: #fff; box-shadow: 0 4px 8px rgba(125, 60, 152, 0.3); }
+
+        .main-card { background: #fff; margin: 15px; padding: 20px; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .card-header { display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; }
+        .card-title-row { display: flex; justify-content: space-between; align-items: center; }
+        .card-title { color: var(--primary); font-weight: 800; font-size: 1.3rem; }
+        
+        .header-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+        .btn-header { border: none; padding: 8px 12px; border-radius: 8px; font-size: 12px; cursor: pointer; font-weight: bold; color: #fff; display: flex; align-items: center; gap: 4px; }
+        .btn-ajustar { background: #34495e; }
+        .btn-import { background: var(--info); }
+        .btn-export { background: var(--export); }
+
+        .selectors { display: flex; gap: 8px; margin-bottom: 15px; }
+        select { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid #ccc; font-size: 16px; background: #fff; font-weight: bold; }
+
+        .total-valor { text-align: center; font-size: 2.8rem; font-weight: 900; color: var(--primary); margin: 10px 0; }
+        
+        .info-vencimento { background: #f9f9f9; padding: 15px; border-radius: 12px; text-align: center; border: 1px solid #eee; }
+        .txt-destaque { font-weight: bold; color: var(--text-main); }
+
+        .limite-container { margin: 15px; padding: 15px; background: #fff; border-radius: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .limite-labels { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 8px; font-weight: bold; }
+        .progress-bg { background: #e0e0e0; height: 12px; border-radius: 6px; overflow: hidden; }
+        .progress-bar { background: #ff9800; height: 100%; width: 0%; transition: 0.6s ease; }
+
+        .secao-titulo { margin: 20px 15px 10px; font-weight: 800; color: #444; font-size: 1.1rem; }
+        .compra-item { 
+            background: #fff; margin: 10px 15px; padding: 15px; border-radius: 15px; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05); border-left: 6px solid var(--primary);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .compra-info h4 { margin: 0 0 5px; color: var(--danger); font-size: 1rem; font-weight: 900; text-transform: uppercase; }
+        .compra-info p { margin: 2px 0; font-size: 0.85rem; color: var(--text-secondary); font-weight: 700; }
+        
+        .compra-valor { text-align: right; }
+        .valor-txt { color: var(--success); font-weight: 900; font-size: 1.2rem; }
+        
+        .acoes { display: flex; gap: 20px; margin-top: 10px; justify-content: flex-end; }
+        .btn-acao { font-size: 1.3rem; cursor: pointer; }
+
+        .fab { position: fixed; bottom: 25px; right: 25px; width: 60px; height: 60px; background: var(--primary); border-radius: 50%; color: #fff; border: none; font-size: 30px; box-shadow: 0 5px 15px rgba(125, 60, 152, 0.4); cursor: pointer; }
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; justify-content: center; align-items: center; backdrop-filter: blur(3px); }
+        .modal-content { background: #fff; width: 85%; max-width: 380px; padding: 25px; border-radius: 20px; }
+        .modal-content input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ccc; border-radius: 10px; box-sizing: border-box; font-size: 16px; }
+        .btn-block { width: 100%; padding: 15px; border-radius: 12px; border: none; font-weight: bold; font-size: 16px; margin-top: 10px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="tabs">
+    <button class="tab-btn active" onclick="trocarCartao('ourocard', this)">Ourocard</button>
+    <button class="tab-btn" onclick="trocarCartao('hipercard', this)">Hipercard</button>
+    <button class="tab-btn" onclick="trocarCartao('mercado', this)">Mercado Pago</button>
+</div>
+
+<div class="main-card">
+    <div class="card-header">
+        <div class="card-title-row">
+            <div class="card-title" id="nomeCartao">...</div>
+            <button class="btn-header btn-ajustar" onclick="abrirAjuste()">⚙️</button>
+        </div>
+        <div class="header-actions">
+            <button class="btn-header btn-import" onclick="document.getElementById('fileInput').click()">📥 Importar TXT</button>
+            <button class="btn-header btn-export" onclick="exportarArquivo()">📤 Exportar TXT</button>
+        </div>
+        <input type="file" id="fileInput" style="display:none" accept=".txt" onchange="importarArquivo(this)">
+    </div>
+    
+    <div class="selectors">
+        <select id="selMes" onchange="render()"></select>
+        <select id="selAno" onchange="render()"></select>
+    </div>
+
+    <div class="total-valor">R$ <span id="totalTxt">0,00</span></div>
+
+    <div class="info-vencimento">
+        Fecha: <span class="txt-destaque" id="txtFech">--</span> | Vence: <span class="txt-destaque" id="txtVenc">--</span><br>
+        <div id="statusPagamento" style="margin-top:8px; font-size: 1.1rem; font-weight: 900;"></div>
+    </div>
+</div>
+
+<div class="limite-container">
+    <div class="limite-labels">
+        <span style="color:var(--danger)">🚫 Limite: R$ <span id="txtLimite">0</span></span>
+        <span style="color:var(--success)">✅ Livre: R$ <span id="txtLivre">0</span></span>
+    </div>
+    <div class="progress-bg">
+        <div class="progress-bar" id="barraLimite"></div>
+    </div>
+</div>
+
+<div class="secao-titulo">🛒 Fatura de <span id="mesNome">...</span></div>
+<div id="listaUi"></div>
+
+<button class="fab" onclick="abrirNova()">+</button>
+
+<div class="modal" id="modalNova"><div class="modal-content"><h3 id="modalTitulo">Nova Compra</h3><input type="date" id="inData"><input type="text" id="inLocal" placeholder="Local"><input type="number" id="inParcelas" placeholder="Parc"><input type="number" step="0.01" id="inValor" placeholder="Valor"><button class="btn-block" style="background:var(--primary); color:#fff;" onclick="salvarCompra()">Gravar</button><button class="btn-block" onclick="fecharModais()">Sair</button></div></div>
+<div class="modal" id="modalAjuste"><div class="modal-content"><h3>Ajustar Cartão</h3><input type="number" id="ajLimite" placeholder="Limite"><input type="number" id="ajFech" placeholder="Fech"><input type="number" id="ajVenc" placeholder="Venc"><button class="btn-block" style="background:var(--primary); color:#fff;" onclick="salvarAjuste()">Salvar</button><button class="btn-block" onclick="fecharModais()">Sair</button></div></div>
+
+<script>
+let cartaoAtual = "ourocard";
+let indexEditando = null;
+const mesesNomes = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+
+function getDB() {
+    let d = localStorage.getItem("cartoes_v8");
+    if(!d) {
+        const inicial = {
+            ourocard: { nome: "OUROCARD", fech: 5, pag: 15, limite: 5000, lista: [] },
+            hipercard: { nome: "HIPERCARD", fech: 10, pag: 20, limite: 12000, lista: [] },
+            mercado: { nome: "MERCADO PAGO", fech: 20, pag: 1, limite: 2000, lista: [] }
+        };
+        localStorage.setItem("cartoes_v8", JSON.stringify(inicial));
+        return inicial;
+    }
+    return JSON.parse(d);
+}
+
+// --- EXPORTAÇÃO (NOVO) ---
+function exportarArquivo() {
+    const db = getDB();
+    const cartao = db[cartaoAtual];
+    if (cartao.lista.length === 0) return alert("Não há compras para exportar neste cartão.");
+
+    let conteudo = "";
+    cartao.lista.forEach(item => {
+        // Formato: DD/MM/YYYY - LOCAL - PARC - VALOR
+        const d = item.data.split('-');
+        const dataFormatada = `${d[2]}/${d[1]}/${d[0]}`;
+        const parcelasStr = item.parc.toString().padStart(2, '0');
+        conteudo += `${dataFormatada} - ${item.loc.toUpperCase()} - ${parcelasStr} - ${item.val.toFixed(2)}\n`;
+    });
+
+    const blob = new Blob([conteudo], { type: 'text/plain' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const dataHoje = new Date().toISOString().split('T')[0];
+    
+    a.href = url;
+    a.download = `backup_${cartao.nome.replace(/\s+/g, '_')}_${dataHoje}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+}
+
+function importarArquivo(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const linhas = e.target.result.split('\n');
+        const db = getDB();
+        let cont = 0;
+        linhas.forEach(linha => {
+            const partes = linha.split(' - ');
+            if (partes.length >= 4) {
+                const d = partes[0].trim().split('/');
+                if(d.length === 3) {
+                    db[cartaoAtual].lista.push({ data: `${d[2]}-${d[1]}-${d[0]}`, loc: partes[1].trim(), parc: parseInt(partes[2]), val: parseFloat(partes[3]) });
+                    cont++;
+                }
+            }
+        });
+        localStorage.setItem("cartoes_v8", JSON.stringify(db));
+        alert(`${cont} compras importadas!`);
+        render();
+    };
+    reader.readAsText(file);
+}
+
+function render() {
+    const db = getDB();
+    const cartao = db[cartaoAtual];
+    const mSel = parseInt(document.getElementById("selMes").value);
+    const aSel = parseInt(document.getElementById("selAno").value);
+    const hoje = new Date(); hoje.setHours(0,0,0,0);
+
+    document.getElementById("nomeCartao").innerText = cartao.nome;
+    document.getElementById("mesNome").innerText = mesesNomes[mSel];
+    document.getElementById("txtFech").innerText = cartao.fech;
+    document.getElementById("txtVenc").innerText = cartao.pag;
+    document.getElementById("txtLimite").innerText = cartao.limite.toLocaleString('pt-BR');
+
+    let totalMes = 0;
+    let comprometidoTotal = 0;
+    let html = "";
+
+    cartao.lista.forEach((item, index) => {
+        const dC = new Date(item.data + 'T00:00:00');
+        let baseMes = dC.getMonth();
+        let baseAno = dC.getFullYear();
+
+        if (cartao.pag >= cartao.fech) { if (dC.getDate() >= cartao.fech) baseMes += 1; }
+        else { if (dC.getDate() >= cartao.fech) baseMes += 2; else baseMes += 1; }
+
+        for (let p = 1; p <= item.parc; p++) {
+            let targetMonth = baseMes + (p - 1);
+            let parcelDate = new Date(baseAno, targetMonth, 1);
+            let pMonth = parcelDate.getMonth();
+            let pYear = parcelDate.getFullYear();
+
+            let maxDiasNoMes = new Date(pYear, pMonth + 1, 0).getDate();
+            let diaRealPagamento = Math.min(cartao.pag, maxDiasNoMes);
+            let dataParcelaCompleta = new Date(pYear, pMonth, diaRealPagamento);
+
+            if (dataParcelaCompleta >= hoje) {
+                comprometidoTotal += item.val;
+            }
+
+            if (pMonth === mSel && pYear === aSel) {
+                totalMes += item.val;
+                html += `
+                <div class="compra-item">
+                    <div class="compra-info">
+                        <h4>${item.loc}</h4>
+                        <p>Parcela: ${p} de ${item.parc}</p>
+                        <p>Feita em: ${dC.toLocaleDateString('pt-BR')}</p>
+                    </div>
+                    <div class="compra-valor">
+                        <div class="valor-txt">R$ ${item.val.toFixed(2)}</div>
+                        <div class="acoes">
+                            <span class="btn-acao" onclick="prepararEdicao(${index})">✏️</span>
+                            <span class="btn-acao" onclick="excluirCompra(${index})">🗑️</span>
+                        </div>
+                    </div>
+                </div>`;
+            }
+        }
+    });
+
+    const livre = cartao.limite - comprometidoTotal;
+    const prog = (comprometidoTotal / cartao.limite) * 100;
+    
+    document.getElementById("txtLivre").innerText = livre.toLocaleString('pt-BR', {minimumFractionDigits: 2});
+    document.getElementById("barraLimite").style.width = Math.min(prog, 100) + "%";
+    document.getElementById("totalTxt").innerText = totalMes.toLocaleString('pt-BR', {minimumFractionDigits: 2});
+    document.getElementById("listaUi").innerHTML = html || "<p style='text-align:center;color:#999;padding:20px;'>Nenhuma parcela este mês.</p>";
+
+    // Status de vencimento
+    let dataVencTarget = new Date(hoje.getFullYear(), hoje.getMonth(), cartao.pag);
+    if (hoje.getDate() > cartao.pag) dataVencTarget.setMonth(dataVencTarget.getMonth() + 1);
+    const diffDays = Math.ceil((dataVencTarget - hoje) / (1000 * 60 * 60 * 24));
+    const statusLabel = document.getElementById("statusPagamento");
+    if(diffDays === 0) { statusLabel.innerText = "✅ PAGAR FATURA"; statusLabel.style.color = "var(--primary)"; }
+    else if (diffDays === 1) { statusLabel.innerText = "🔔 VENCE AMANHÃ"; statusLabel.style.color = "var(--warning)"; }
+    else { statusLabel.innerText = `⏳ FALTAM ${diffDays} DIAS PARA O VENCIMENTO`; statusLabel.style.color = "var(--success)"; }
+}
+
+function trocarCartao(id, btn) { cartaoAtual = id; document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active")); btn.classList.add("active"); render(); }
+function fecharModais() { document.querySelectorAll(".modal").forEach(m => m.style.display = "none"); }
+function abrirAjuste() { const c = getDB()[cartaoAtual]; document.getElementById("ajLimite").value = c.limite; document.getElementById("ajFech").value = c.fech; document.getElementById("ajVenc").value = c.pag; document.getElementById("modalAjuste").style.display = "flex"; }
+function salvarAjuste() { const db = getDB(); db[cartaoAtual].limite = parseFloat(document.getElementById("ajLimite").value); db[cartaoAtual].fech = parseInt(document.getElementById("ajFech").value); db[cartaoAtual].pag = parseInt(document.getElementById("ajVenc").value); localStorage.setItem("cartoes_v8", JSON.stringify(db)); fecharModais(); render(); }
+function excluirCompra(index) { if(confirm("Excluir?")) { const db = getDB(); db[cartaoAtual].lista.splice(index, 1); localStorage.setItem("cartoes_v8", JSON.stringify(db)); render(); } }
+function abrirNova() { indexEditando = null; document.getElementById("modalTitulo").innerText = "Nova Compra"; document.querySelectorAll("#modalNova input").forEach(i => i.value = ""); document.getElementById("modalNova").style.display = "flex"; }
+function salvarCompra() { const db = getDB(); const nova = { data: document.getElementById("inData").value, loc: document.getElementById("inLocal").value, parc: parseInt(document.getElementById("inParcelas").value), val: parseFloat(document.getElementById("inValor").value) }; if(indexEditando !== null) db[cartaoAtual].lista[indexEditando] = nova; else db[cartaoAtual].lista.push(nova); localStorage.setItem("cartoes_v8", JSON.stringify(db)); fecharModais(); render(); }
+function prepararEdicao(index) { const item = getDB()[cartaoAtual].lista[index]; indexEditando = index; document.getElementById("modalTitulo").innerText = "Editar Compra"; document.getElementById("inData").value = item.data; document.getElementById("inLocal").value = item.loc; document.getElementById("inParcelas").value = item.parc; document.getElementById("inValor").value = item.val; document.getElementById("modalNova").style.display = "flex"; }
+
+const sM = document.getElementById("selMes"); const sA = document.getElementById("selAno"); const h = new Date();
+mesesNomes.forEach((m, i) => sM.add(new Option(m, i)));
+for(let i=h.getFullYear()-1; i<=h.getFullYear()+5; i++) sA.add(new Option(i, i));
+sM.value = h.getMonth(); sA.value = h.getFullYear();
+
+render();
+</script>
+</body>
+</html>
